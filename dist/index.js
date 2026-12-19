@@ -90,7 +90,10 @@ const POS_KEY = 'mz-jsz-pos';
 function buildShell() {
   const exist = HOST_DOC.getElementById(HOST_ID);
   if (exist) {
-    return { host: exist, panel: exist.querySelector('.mz-jsz-panel') };
+    return {
+      host: exist,
+      panel: exist.querySelector('.mz-jsz-panel-body') || exist.querySelector('.mz-jsz-panel'),
+    };
   }
 
   const host = HOST_DOC.createElement('div');
@@ -110,20 +113,44 @@ function buildShell() {
       #${HOST_ID} .mz-jsz-ball:focus-visible{outline:2px solid var(--mz-jsz-line,#ba8e4a);outline-offset:3px}
       #${HOST_ID} .mz-jsz-ball svg{width:20px;height:20px;display:block;pointer-events:none}
       #${HOST_ID}[data-drag="1"] .mz-jsz-ball{box-shadow:0 10px 26px -8px rgba(0,0,0,.6)}
+      #${HOST_ID} .mz-jsz-scrim{position:fixed;inset:0;display:none;pointer-events:auto;
+        background:rgba(18,14,10,.32)}
+      #${HOST_ID}[data-open="1"] .mz-jsz-scrim{display:block}
       #${HOST_ID} .mz-jsz-panel{position:absolute;pointer-events:auto;display:none;
-        width:min(420px,calc(100vw - 16px));max-height:min(70vh,640px);overflow:auto;overscroll-behavior:contain;
+        width:min(420px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+        max-height:min(70vh,640px);max-height:min(70dvh,640px);overflow:auto;overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;
         background:var(--mz-jsz-surface,#f9f1df);color:var(--mz-jsz-ink,#352722);
         border:1px solid var(--mz-jsz-line,#c8c3b1);border-radius:4px;padding:10px 12px;
         box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+      #${HOST_ID} .mz-jsz-panel-hd{display:flex;align-items:center;justify-content:space-between;
+        gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--mz-jsz-line,#c8c3b1)}
+      #${HOST_ID} .mz-jsz-panel-hd span{font-size:13px;font-weight:600;color:var(--mz-jsz-ink,#352722)}
+      #${HOST_ID} .mz-jsz-close{width:36px;height:36px;flex:0 0 auto;border:1px solid var(--mz-jsz-line,#c8c3b1);
+        border-radius:4px;background:transparent;color:var(--mz-jsz-ink,#352722);font-size:18px;line-height:1;
+        cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+        -webkit-tap-highlight-color:transparent}
+      #${HOST_ID} .mz-jsz-close:hover{border-color:#a33a2a;color:#a33a2a}
       #${HOST_ID}[data-open="1"] .mz-jsz-panel{display:block}
       @media (max-width:480px){
-        #${HOST_ID} .mz-jsz-panel{width:calc(100vw - 12px);max-height:68vh}
+        #${HOST_ID} .mz-jsz-panel{width:calc(100vw - 12px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+          max-height:calc(74vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+          max-height:calc(74dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+          padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+        #${HOST_ID} .mz-jsz-close{width:44px;height:44px}
       }
       @media (prefers-reduced-motion:reduce){
         #${HOST_ID} .mz-jsz-ball{transition:none}
       }
     </style>
-    <div class="mz-jsz-panel" role="dialog" aria-label="变量管理器"></div>
+    <div class="mz-jsz-scrim" aria-hidden="true"></div>
+    <div class="mz-jsz-panel" role="dialog" aria-modal="true" aria-label="变量管理器">
+      <div class="mz-jsz-panel-hd">
+        <span>变量管理器</span>
+        <button class="mz-jsz-close" type="button" aria-label="关闭变量管理器">×</button>
+      </div>
+      <div class="mz-jsz-panel-body"></div>
+    </div>
     <button class="mz-jsz-ball" type="button" aria-label="变量管理器（可拖动）" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -136,6 +163,10 @@ function buildShell() {
 
   const ball = host.querySelector('.mz-jsz-ball');
   const panel = host.querySelector('.mz-jsz-panel');
+  const panelBody = host.querySelector('.mz-jsz-panel-body');
+  const scrim = host.querySelector('.mz-jsz-scrim');
+  const closeBtn = host.querySelector('.mz-jsz-close');
+  const hostWin = HOST_DOC.defaultView || window;
 
   const vw = () => HOST_DOC.documentElement.clientWidth || window.innerWidth;
   const vh = () => HOST_DOC.documentElement.clientHeight || window.innerHeight;
@@ -159,16 +190,25 @@ function buildShell() {
   try { saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
   const init = saved && typeof saved.x === 'number'
     ? saved
-    : { x: vw() - BALL - 16, y: vh() - BALL - 16 };
+    : { x: vw() - BALL - 16, y: vh() - BALL - 76 };
   place(init.x, init.y);
 
   /* ---- 开合 ---- */
   function setOpen(open) {
     host.dataset.open = open ? '1' : '0';
     ball.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open) placePanel();
+    if (open) {
+      try { hostWin.dispatchEvent(new (hostWin.Event || Event)('mz-shell-close')); } catch (e) {}
+      placePanel();
+    }
     try { localStorage.setItem(STORE_KEY, open ? '1' : '0'); } catch (e) {}
   }
+
+  scrim.addEventListener('click', () => setOpen(false));
+  closeBtn.addEventListener('click', () => setOpen(false));
+  hostWin.addEventListener('mz-jsz-close', () => {
+    if (host.dataset.open === '1') setOpen(false);
+  });
 
   function placePanel() {
     const r = ball.getBoundingClientRect();
@@ -246,11 +286,11 @@ function buildShell() {
   });
 
   const remembered = (function () {
-    try { return localStorage.getItem(STORE_KEY) || '1'; } catch (e) { return '1'; }
+    try { return localStorage.getItem(STORE_KEY) || '0'; } catch (e) { return '0'; }
   })();
   setOpen(remembered === '1');
 
-  return { host, panel };
+  return { host, panel: panelBody };
 }
 
 /* ---------- 变量作用域接管 ----------
