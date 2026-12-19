@@ -1,113 +1,122 @@
 @import url('./_base.css');
 
-/* 迷宫饭 · 羊皮纸
-   与 st-frontend 的 tokens.css 同一套色值，改主题时只动这一段。 */
+/* 迷宫饭 · 冷素白日间 / 深石青蓝夜间（与 st-frontend tokens.css 同步） */
 
-:root {
-  --mz-jsz-surface: #f9f1df;
-  --mz-jsz-ink: #352722;
-  --mz-jsz-line: #ba8e4a;
-  --mz-jsz-ball: #8c5a2b;
-  --mz-jsz-ball-ink: #f9f1df;
+#mz-jsz-host {
+  --mz-jsz-surface: #f4f6f5;
+  --mz-jsz-surface-sub: #dde2e1;
+  --mz-jsz-ink: #181c20;
+  --mz-jsz-ink-2: #343b42;
+  --mz-jsz-ink-3: #4c565e;
+  --mz-jsz-line: rgba(24, 28, 32, .24);
+  --mz-jsz-accent: #b81a35;
+  --mz-jsz-accent-ink: #fff9f5;
+  --mz-jsz-ok: #316645;
+  --mz-jsz-ball: #f4f6f5;
+  --mz-jsz-ball-ink: #181c20;
+  --mz-jsz-ball-ring: #181c20;
   --mz-jsz-font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", -apple-system, sans-serif;
 }
 
+#mz-jsz-host[data-theme="dark"] {
+  --mz-jsz-surface: #1b2830;
+  --mz-jsz-surface-sub: #142026;
+  --mz-jsz-ink: #f2ece0;
+  --mz-jsz-ink-2: #c7d0cf;
+  --mz-jsz-ink-3: #9ab0b0;
+  --mz-jsz-line: rgba(242, 236, 224, .28);
+  --mz-jsz-accent: #cf1f3c;
+  --mz-jsz-accent-ink: #fff7f5;
+  --mz-jsz-ok: #76bf87;
+  --mz-jsz-ball: #1c2c34;
+  --mz-jsz-ball-ink: #f2ece0;
+  --mz-jsz-ball-ring: #e2ae52;
+}
+
 .th-variable-manager[data-mz-theme="manfan"] {
-  --SmartThemeBorderColor: #c8c3b1;
-  --SmartThemeBodyColor: #352722;
-  --SmartThemeEmColor: #8c5a2b;
-  --SmartThemeQuoteColor: #756342;
-  --SmartThemeBlurTintColor: #f3e8d2;
-  --ui-color-sec: #f3e8d2;
+  --SmartThemeBorderColor: var(--mz-jsz-line);
+  --SmartThemeBodyColor: var(--mz-jsz-ink);
+  --SmartThemeEmColor: var(--mz-jsz-accent);
+  --SmartThemeQuoteColor: var(--mz-jsz-ink-3);
+  --SmartThemeBlurTintColor: var(--mz-jsz-surface-sub);
+  --ui-color-sec: var(--mz-jsz-surface-sub);
 
   background: transparent;
-  color: #352722;
+  color: var(--mz-jsz-ink);
 }
 
-/* 工具条：纸张感，去掉原版那层透明黑 */
 .th-variable-manager[data-mz-theme="manfan"] .th-toolbar-root {
-  border: 1px solid #dcc9a5 !important;
-  background: #f3e8d2 !important;
-  border-radius: 3px !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .th-toolbar-btn {
-  border: 1px solid #c8c3b1 !important;
-  background: #f9f1df !important;
-  color: #625349 !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .th-toolbar-btn:hover:not(:disabled) {
-  border-color: #ba8e4a !important;
-  background: #f3e6aa !important;
-  color: #743e1d !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .search-field {
-  border: 1px solid #c8c3b1 !important;
-  background: #f9f1df !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .search-field:focus-within {
-  border-color: #ba8e4a !important;
-  background: #fffbeb !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .search-field input {
-  color: #352722 !important;
-}
-
-/* 树节点 */
-.th-variable-manager[data-mz-theme="manfan"] .tree-node,
-.th-variable-manager[data-mz-theme="manfan"] .tree-node__row {
-  border-color: #dcc9a5 !important;
-}
-
-.th-variable-manager[data-mz-theme="manfan"] .tree-node:hover {
-  background: #f3e8d2 !important;
-}
-
-/* 输入框 */
-.th-variable-manager[data-mz-theme="manfan"] input,
-.th-variable-manager[data-mz-theme="manfan"] textarea,
-.th-variable-manager[data-mz-theme="manfan"] select {
-  background: #fffbeb !important;
-  border: 1px solid #c8c3b1 !important;
-  color: #352722 !important;
+  border: 1px solid var(--mz-jsz-line) !important;
+  background: var(--mz-jsz-surface-sub) !important;
   border-radius: 2px !important;
 }
 
-.th-variable-manager[data-mz-theme="manfan"] input:focus,
-.th-variable-manager[data-mz-theme="manfan"] textarea:focus,
-.th-variable-manager[data-mz-theme="manfan"] select:focus {
-  outline: 2px solid #d8be79;
-  outline-offset: 1px;
+.th-variable-manager[data-mz-theme="manfan"] .th-toolbar-btn {
+  border: 1px solid var(--mz-jsz-line) !important;
+  background: var(--mz-jsz-surface) !important;
+  color: var(--mz-jsz-ink-2) !important;
 }
 
-/* 数值类型色：暖色系，别用默认的霓虹 */
+.th-variable-manager[data-mz-theme="manfan"] .th-toolbar-btn:hover:not(:disabled) {
+  border-color: var(--mz-jsz-accent) !important;
+  background: var(--mz-jsz-accent) !important;
+  color: var(--mz-jsz-accent-ink) !important;
+}
+
+.th-variable-manager[data-mz-theme="manfan"] .search-field {
+  border: 1px solid var(--mz-jsz-line) !important;
+  background: var(--mz-jsz-surface) !important;
+}
+
+.th-variable-manager[data-mz-theme="manfan"] .search-field input {
+  color: var(--mz-jsz-ink) !important;
+}
+
+.th-variable-manager[data-mz-theme="manfan"] .tree-node,
+.th-variable-manager[data-mz-theme="manfan"] .tree-node__row {
+  border-color: var(--mz-jsz-line) !important;
+}
+
+.th-variable-manager[data-mz-theme="manfan"] input,
+.th-variable-manager[data-mz-theme="manfan"] textarea,
+.th-variable-manager[data-mz-theme="manfan"] select {
+  background: var(--mz-jsz-surface-sub) !important;
+  border: 1px solid var(--mz-jsz-line) !important;
+  color: var(--mz-jsz-ink) !important;
+  border-radius: 2px !important;
+}
+
 .th-variable-manager[data-mz-theme="manfan"] {
-  --string: #4a6b3a;
-  --object: #8c5a2b;
-  --editing: #ba8e4a;
-  --changed: #a33a2a;
-  --adding: #3a5a2e;
-  --placeholder: #aca391;
+  --string: #3a734f;
+  --object: #215b66;
+  --editing: #b58126;
+  --changed: #cf1f3c;
+  --adding: #3a734f;
+  --placeholder: #8a949c;
 }
 
-/* 分隔线与滚动条 */
+#mz-jsz-host[data-theme="dark"] .th-variable-manager[data-mz-theme="manfan"] {
+  --string: #76bf87;
+  --object: #5bb8c4;
+  --editing: #e2ae52;
+  --changed: #e0435b;
+  --adding: #76bf87;
+  --placeholder: #7b9094;
+}
+
 .th-variable-manager[data-mz-theme="manfan"] hr {
   border: 0;
-  border-top: 1px dashed #dcc9a5 !important;
+  border-top: 1px dashed var(--mz-jsz-line) !important;
 }
 
 .th-variable-manager[data-mz-theme="manfan"] ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 4px;
+  height: 4px;
 }
 
 .th-variable-manager[data-mz-theme="manfan"] ::-webkit-scrollbar-thumb {
-  background: #d8be79;
-  border-radius: 4px;
+  background: var(--mz-jsz-accent);
+  border-radius: 2px;
 }
 
 .th-variable-manager[data-mz-theme="manfan"] ::-webkit-scrollbar-track {

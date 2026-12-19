@@ -103,12 +103,14 @@ function buildShell() {
       #${HOST_ID}{position:fixed;inset:0;z-index:2147483000;pointer-events:none;
         font-family:var(--mz-jsz-font,-apple-system,"Noto Sans SC",sans-serif)}
       #${HOST_ID} *{box-sizing:border-box}
-      #${HOST_ID} .mz-jsz-ball{position:absolute;width:${BALL}px;height:${BALL}px;border-radius:50%;
-        border:1px solid var(--mz-jsz-line,#ba8e4a);cursor:grab;padding:0;touch-action:none;
+      #${HOST_ID} .mz-jsz-ball{position:absolute;width:${BALL}px;height:${BALL}px;
+        border:2px solid var(--mz-jsz-ball-ring,#1b1d20);cursor:grab;padding:0;touch-action:none;
+        clip-path:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%);
         pointer-events:auto;display:flex;align-items:center;justify-content:center;
-        background:var(--mz-jsz-ball,#8c5a2b);color:var(--mz-jsz-ball-ink,#f9f1df);
-        box-shadow:0 6px 18px -8px rgba(0,0,0,.55);transition:box-shadow .16s ease,background .16s ease;
+        background:var(--mz-jsz-ball,#fafaf8);color:var(--mz-jsz-ball-ink,#1b1d20);
+        box-shadow:0 8px 20px -8px rgba(0,0,0,.45);transition:box-shadow .16s ease,background .12s ease,color .12s ease;
         -webkit-tap-highlight-color:transparent;user-select:none}
+      #${HOST_ID} .mz-jsz-ball:hover{background:var(--mz-jsz-accent,#cf1f3c);border-color:var(--mz-jsz-accent,#cf1f3c);color:#fff}
       #${HOST_ID} .mz-jsz-ball:active{cursor:grabbing}
       #${HOST_ID} .mz-jsz-ball:focus-visible{outline:2px solid var(--mz-jsz-line,#ba8e4a);outline-offset:3px}
       #${HOST_ID} .mz-jsz-ball svg{width:20px;height:20px;display:block;pointer-events:none}
@@ -120,17 +122,18 @@ function buildShell() {
         width:min(420px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
         max-height:min(70vh,640px);max-height:min(70dvh,640px);overflow:auto;overscroll-behavior:contain;
         -webkit-overflow-scrolling:touch;
-        background:var(--mz-jsz-surface,#f9f1df);color:var(--mz-jsz-ink,#352722);
-        border:1px solid var(--mz-jsz-line,#c8c3b1);border-radius:4px;padding:10px 12px;
-        box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+        background:var(--mz-jsz-surface,#fafaf8);color:var(--mz-jsz-ink,#1b1d20);
+        border:1px solid var(--mz-jsz-line,rgba(27,29,32,.3));border-top:4px solid var(--mz-jsz-accent,#cf1f3c);
+        border-radius:0;padding:10px 12px;
+        box-shadow:0 18px 40px -18px rgba(0,0,0,.55)}
       #${HOST_ID} .mz-jsz-panel-hd{display:flex;align-items:center;justify-content:space-between;
-        gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--mz-jsz-line,#c8c3b1)}
-      #${HOST_ID} .mz-jsz-panel-hd span{font-size:13px;font-weight:600;color:var(--mz-jsz-ink,#352722)}
-      #${HOST_ID} .mz-jsz-close{width:36px;height:36px;flex:0 0 auto;border:1px solid var(--mz-jsz-line,#c8c3b1);
-        border-radius:4px;background:transparent;color:var(--mz-jsz-ink,#352722);font-size:18px;line-height:1;
+        gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--mz-jsz-line,rgba(27,29,32,.25))}
+      #${HOST_ID} .mz-jsz-panel-hd span{font-size:13.5px;font-weight:700;letter-spacing:.1em;color:var(--mz-jsz-ink,#1b1d20)}
+      #${HOST_ID} .mz-jsz-close{width:36px;height:36px;flex:0 0 auto;border:1px solid var(--mz-jsz-line,rgba(27,29,32,.35));
+        background:transparent;color:var(--mz-jsz-ink,#1b1d20);font-size:18px;line-height:1;
         cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
         -webkit-tap-highlight-color:transparent}
-      #${HOST_ID} .mz-jsz-close:hover{border-color:#a33a2a;color:#a33a2a}
+      #${HOST_ID} .mz-jsz-close:hover{background:var(--mz-jsz-accent,#cf1f3c);border-color:var(--mz-jsz-accent,#cf1f3c);color:#fff}
       #${HOST_ID}[data-open="1"] .mz-jsz-panel{display:block}
       @media (max-width:480px){
         #${HOST_ID} .mz-jsz-panel{width:calc(100vw - 12px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
@@ -206,6 +209,14 @@ function buildShell() {
 
   scrim.addEventListener('click', () => setOpen(false));
   closeBtn.addEventListener('click', () => setOpen(false));
+  function syncTheme() {
+    try {
+      const t = (hostWin.localStorage && hostWin.localStorage.getItem('dmk:theme')) === 'dark' ? 'dark' : 'light';
+      host.setAttribute('data-theme', t);
+    } catch (e) { host.setAttribute('data-theme', 'light'); }
+  }
+  syncTheme();
+  hostWin.addEventListener('mz-theme-change', syncTheme);
   hostWin.addEventListener('mz-jsz-close', () => {
     if (host.dataset.open === '1') setOpen(false);
   });
