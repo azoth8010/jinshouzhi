@@ -28,6 +28,35 @@ const theme = (params.get('theme') || 'manfan').replace(/[^\w-]/g, '');
 const fieldsParam = (params.get('fields') || '').trim();
 const base = new URL('./', here);
 
+let destroyed = false;
+let hidden = false;
+let shellCleanup = null;
+let chatUnbind = null;
+let chatRetryTimer = null;
+let chatRetryCount = 0;
+let initialCharKey;
+const createdStyleIds = [];
+
+/* ---------- 角色标识（用于 CHAT_CHANGED 判断是否为本卡） ---------- */
+function readCharKey(hostWin) {
+  try {
+    const st = (hostWin && hostWin.SillyTavern && typeof hostWin.SillyTavern.getContext === 'function')
+      ? hostWin.SillyTavern
+      : ((window.SillyTavern && typeof window.SillyTavern.getContext === 'function') ? window.SillyTavern : null);
+    if (!st) return undefined;
+    const ctx = st.getContext();
+    if (!ctx) return undefined;
+    if (ctx.groupId) return 'g:' + String(ctx.groupId);
+    if (ctx.characterId !== undefined && ctx.characterId !== null && ctx.characterId !== '') {
+      const ch = ctx.characters && ctx.characters[ctx.characterId];
+      return 'c:' + String((ch && ch.avatar) || ctx.characterId);
+    }
+    return '';
+  } catch (e) {
+    return undefined;
+  }
+}
+
 /* ---------- 主题 ---------- */
 function loadTheme(name) {
   const head = HOST_DOC.head || HOST_DOC.documentElement;
@@ -41,6 +70,7 @@ function loadTheme(name) {
     link.href = new URL(`themes/${n}.css`, base).href;
     link.onerror = () => console.warn('[金手指] 主题加载失败：', n);
     head.appendChild(link);
+    createdStyleIds.push(id);
   });
 }
 
@@ -89,11 +119,8 @@ const POS_KEY = 'mz-jsz-pos';
 
 function buildShell() {
   const exist = HOST_DOC.getElementById(HOST_ID);
-  if (exist) {
-    return {
-      host: exist,
-      panel: exist.querySelector('.mz-jsz-panel-body') || exist.querySelector('.mz-jsz-panel'),
-    };
+  if (exist && exist.parentNode) {
+    exist.parentNode.removeChild(exist);
   }
 
   const host = HOST_DOC.createElement('div');
@@ -198,6 +225,7 @@ function buildShell() {
 
   /* ---- 开合 ---- */
   function setOpen(open) {
+    if (destroyed || (hidden && open)) return;
     host.dataset.open = open ? '1' : '0';
     ball.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
@@ -215,11 +243,12 @@ function buildShell() {
       host.setAttribute('data-theme', t);
     } catch (e) { host.setAttribute('data-theme', 'light'); }
   }
+  const onForceClose = () => {
+    if (host.dataset.open === '1') setOpen(false);
+  };
   syncTheme();
   hostWin.addEventListener('mz-theme-change', syncTheme);
-  hostWin.addEventListener('mz-jsz-close', () => {
-    if (host.dataset.open === '1') setOpen(false);
-  });
+  hostWin.addEventListener('mz-jsz-close', onForceClose);
 
   function placePanel() {
     const r = ball.getBoundingClientRect();
@@ -282,26 +311,52 @@ function buildShell() {
     }
   });
 
-  HOST_DOC.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && host.dataset.open === '1') setOpen(false);
-  });
+  const onKeyDown = (e) => {
+    if (!hidden && e.key === 'Escape' && host.dataset.open === '1') setOpen(false);
+  };
+  HOST_DOC.addEventListener('keydown', onKeyDown);
 
   let rt = null;
-  (HOST_DOC.defaultView || window).addEventListener('resize', () => {
+  const onResize = () => {
+    if (hidden || destroyed) return;
     clearTimeout(rt);
     rt = setTimeout(() => {
+      if (hidden || destroyed) return;
       const p = place(parseFloat(ball.style.left) || 0, parseFloat(ball.style.top) || 0);
       try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) {}
       if (host.dataset.open === '1') placePanel();
     }, 120);
-  });
+  };
+  hostWin.addEventListener('resize', onResize);
+
+  const setVisible = (visible) => {
+    if (destroyed) return;
+    hidden = !visible;
+    host.style.display = visible ? '' : 'none';
+    if (!visible) {
+      if (host.dataset.open === '1') setOpen(false);
+    } else {
+      place(parseFloat(ball.style.left) || 0, parseFloat(ball.style.top) || 0);
+      if (host.dataset.open === '1') placePanel();
+    }
+  };
+
+  shellCleanup = () => {
+    clearTimeout(rt);
+    rt = null;
+    try { hostWin.removeEventListener('mz-theme-change', syncTheme); } catch (e) {}
+    try { hostWin.removeEventListener('mz-jsz-close', onForceClose); } catch (e) {}
+    try { HOST_DOC.removeEventListener('keydown', onKeyDown); } catch (e) {}
+    try { hostWin.removeEventListener('resize', onResize); } catch (e) {}
+    if (host.parentNode) host.parentNode.removeChild(host);
+  };
 
   const remembered = (function () {
     try { return localStorage.getItem(STORE_KEY) || '0'; } catch (e) { return '0'; }
   })();
   setOpen(remembered === '1');
 
-  return { host, panel: panelBody };
+  return { host, panel: panelBody, setVisible };
 }
 
 /* ---------- 变量作用域接管 ----------
@@ -340,14 +395,75 @@ function 接管变量作用域() {
   }
 }
 
+/* ---------- 生命周期（CHAT_CHANGED 隐藏/恢复 + pagehide/unload 彻底销毁） ---------- */
+function bindChatChange(shell) {
+  const hostWin = HOST_DOC.defaultView || window;
+  initialCharKey = readCharKey(hostWin);
+
+  function tryBind() {
+    if (destroyed || chatUnbind) return;
+    const ev = (typeof tavern_events !== 'undefined' && tavern_events) || hostWin.tavern_events;
+    if (typeof eventOn !== 'function' || !ev || !ev.CHAT_CHANGED) {
+      if (chatRetryCount < 20) {
+        chatRetryCount += 1;
+        chatRetryTimer = setTimeout(tryBind, 500);
+      }
+      return;
+    }
+    try {
+      const r = eventOn(ev.CHAT_CHANGED, () => {
+        if (destroyed) return;
+        const cur = readCharKey(hostWin);
+        if (cur === undefined) return;
+        if (!initialCharKey && cur) {
+          initialCharKey = cur;
+          shell.setVisible(true);
+          return;
+        }
+        if (initialCharKey) shell.setVisible(cur === initialCharKey);
+      });
+      chatUnbind = () => { if (r && typeof r.stop === 'function') r.stop(); };
+    } catch (e) {}
+  }
+  tryBind();
+}
+
+function destroy() {
+  if (destroyed) return;
+  destroyed = true;
+  clearTimeout(chatRetryTimer);
+  chatRetryTimer = null;
+  try { if (chatUnbind) { chatUnbind(); chatUnbind = null; } } catch (e) {}
+  try { if (shellCleanup) { shellCleanup(); shellCleanup = null; } } catch (e) {}
+  try { window.removeEventListener('pagehide', onUnload); } catch (e) {}
+  try { window.removeEventListener('unload', onUnload); } catch (e) {}
+  const styleIds = createdStyleIds.concat(['mz-jsz-form-css']);
+  styleIds.forEach((id) => {
+    const el = HOST_DOC.getElementById(id);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  });
+  try {
+    if (window.__mzJinshouzhi && window.__mzJinshouzhi.destroy === destroy) {
+      delete window.__mzJinshouzhi;
+    }
+  } catch (e) { window.__mzJinshouzhi = undefined; }
+}
+
+function onUnload() {
+  destroy();
+}
+
 /* ---------- 主流程 ---------- */
 async function boot() {
-  console.log('[金手指] v0.7.2 · theme=' + theme + (fieldsParam ? ' · fields=' + fieldsParam : ' · 树模式'));
+  console.log('[金手指] v0.7.3 · theme=' + theme + (fieldsParam ? ' · fields=' + fieldsParam : ' · 树模式'));
 
   接管变量作用域();
 
   loadTheme(theme);
   const shell = buildShell();
+  bindChatChange(shell);
+  try { window.addEventListener('pagehide', onUnload, { once: true }); } catch (e) {}
+  try { window.addEventListener('unload', onUnload, { once: true }); } catch (e) {}
   const note = (html) => {
     shell.panel.innerHTML =
       '<div style="padding:14px 8px;font-size:12px;line-height:1.9;color:#625349">' + html + '</div>';
@@ -364,6 +480,7 @@ async function boot() {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const cfg = await res.json();
       const mod = await import(new URL('form.js', base).href);
+      if (destroyed) return;
       shell.panel.innerHTML = '';
       mod.mountForm({ panel: shell.panel, hostDoc: HOST_DOC, config: cfg });
       return;
@@ -388,6 +505,7 @@ async function boot() {
   }
 
   const node = await waitForCore();
+  if (destroyed) return;
 
   if (!node) {
     console.warn('[金手指] 没找到原版挂载节点，降级为「只套主题」。');
@@ -420,6 +538,6 @@ function paintTheme(scope) {
 if (window.__mzJinshouzhi) {
   console.info('[金手指] 已经跑过了，跳过。');
 } else {
-  window.__mzJinshouzhi = { theme, at: Date.now() };
+  window.__mzJinshouzhi = { theme, at: Date.now(), destroy, 销毁: destroy };
   queueMicrotask(boot);
 }
