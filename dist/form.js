@@ -176,6 +176,31 @@ export function mountForm(ctx) {
   const pagesEl = root.querySelector('[data-f="pages"]');
   const msgEl = root.querySelector('[data-f="msg"]');
   const saveBtn = root.querySelector('[data-f="save"]');
+  const derivedRules = Array.isArray(config.派生) ? config.派生 : [];
+  const readonlyEls = new Map();
+
+  function recalcDerived(changedPath) {
+    if (!draft || !derivedRules.length) return;
+    derivedRules.forEach((rule) => {
+      if (!rule || !rule.目标 || !Array.isArray(rule.项)) return;
+      if (changedPath && !rule.项.some((t) => t && t.路径 === changedPath)) return;
+      let sum = Number(rule.常数) || 0;
+      rule.项.forEach((t) => {
+        if (!t || !t.路径) return;
+        const raw = getPath(draft, t.路径);
+        const num = (raw !== null && raw !== undefined && raw !== '' && isFinite(Number(raw)))
+          ? Number(raw)
+          : (Number(t.缺省) || 0);
+        sum += num * (Number(t.系数) || 0);
+      });
+      let val = Math.round(sum);
+      if (rule.min != null) val = Math.max(Number(rule.min), val);
+      if (rule.max != null) val = Math.min(Number(rule.max), val);
+      setPath(draft, rule.目标, val);
+      const ro = readonlyEls.get(rule.目标);
+      if (ro) ro.textContent = String(val);
+    });
+  }
 
   function say(t, err) {
     msgEl.textContent = t || '';
@@ -197,6 +222,7 @@ export function mountForm(ctx) {
       el.className = 'mz-ro';
       el.textContent = (value == null || value === '') ? '—' : String(value);
       el.setAttribute('aria-label', f.标签 || f.路径);
+      if (f.路径) readonlyEls.set(f.路径, el);
       return el;
     }
     if (f.类型 === 'select') {
@@ -417,7 +443,7 @@ export function mountForm(ctx) {
       lab.textContent = f.标签 || f.路径;
       row.appendChild(lab);
       const box = hostDoc.createElement('div');
-      box.appendChild(control(f, getPath(draft, f.路径), (v) => setPath(draft, f.路径, v)));
+      box.appendChild(control(f, getPath(draft, f.路径), (v) => { setPath(draft, f.路径, v); recalcDerived(f.路径); }));
       row.appendChild(box);
       if (f.提示) {
         const hint = hostDoc.createElement('div');
@@ -432,6 +458,7 @@ export function mountForm(ctx) {
 
   /* ---------- 渲染整页 ---------- */
   function build() {
+    readonlyEls.clear();
     tabsEl.innerHTML = '';
     pagesEl.innerHTML = '';
 
@@ -495,6 +522,7 @@ export function mountForm(ctx) {
   saveBtn.addEventListener('click', async () => {
     if (!dirty || !draft) return;
     applyCleanup();
+    recalcDerived();
     const now = readData(msgId);
     if (!now.ok) { say('这个楼层已经没有变量了', true); return; }
     const updated = clone(now.all);
