@@ -159,8 +159,8 @@ export function mountForm(ctx) {
   root.className = 'mz-f';
   root.innerHTML =
     '<div class="mz-f-bar">' +
-      '<span class="mz-f-t">' + (config.卡 || '变量') + '</span>' +
-      '<label>楼层</label><input type="number" data-f="floor" value="' + msgId + '">' +
+      '<span class="mz-f-t" data-f="title"></span>' +
+      '<label>楼层</label><input type="number" data-f="floor" value="' + Number(msgId) + '">' +
       '<button class="mz-f-btn" data-mini data-f="reload">重读</button>' +
       '<span class="mz-msg" data-f="msg"></span>' +
     '</div>' +
@@ -170,6 +170,7 @@ export function mountForm(ctx) {
       '<button class="mz-f-btn" data-f="reset">还原</button>' +
       '<button class="mz-f-btn" data-main data-f="save" disabled>保存修改</button>' +
     '</div>';
+  root.querySelector('[data-f="title"]').textContent = config.卡 || '变量';
   panel.appendChild(root);
 
   const tabsEl = root.querySelector('.mz-tabs');
@@ -417,7 +418,7 @@ export function mountForm(ctx) {
           const ck = hostDoc.createElement('label');
           ck.className = 'mz-ck';
           ck.appendChild(control(f, getPath(draft, f.路径),
-            (v) => setPath(draft, f.路径, v)));
+            (v) => { setPath(draft, f.路径, v); recalcDerived(f.路径); }));
           const tx = hostDoc.createElement('span');
           tx.textContent = f.标签 || f.路径;
           ck.appendChild(tx);
@@ -427,7 +428,7 @@ export function mountForm(ctx) {
           lb.textContent = f.标签 || f.路径;
           cell.appendChild(lb);
           cell.appendChild(control(f, getPath(draft, f.路径),
-            (v) => setPath(draft, f.路径, v)));
+            (v) => { setPath(draft, f.路径, v); recalcDerived(f.路径); }));
         }
         grid.appendChild(cell);
       });
@@ -518,6 +519,27 @@ export function mountForm(ctx) {
     })));
   }
 
+  /* ---------- 仅合并配置里点名的路径，保留未列出的字段 ---------- */
+  function collectManagedPaths() {
+    const out = [];
+    const seen = new Set();
+    const add = (p) => { if (p && !seen.has(p)) { seen.add(p); out.push(p); } };
+    pages.forEach((pg) => (pg.分组 || []).forEach((g) => (g.字段 || []).forEach((f) => {
+      if (f && f.路径) add(f.路径);
+    })));
+    derivedRules.forEach((r) => { if (r && r.目标) add(r.目标); });
+    return out;
+  }
+
+  function mergeManagedPaths(latestSd, editedDraft) {
+    const base = latestSd && typeof latestSd === 'object' ? clone(latestSd) : {};
+    collectManagedPaths().forEach((p) => {
+      const v = getPath(editedDraft, p);
+      if (v !== undefined) setPath(base, p, clone(v));
+    });
+    return base;
+  }
+
   /* ---------- 保存 ---------- */
   saveBtn.addEventListener('click', async () => {
     if (!dirty || !draft) return;
@@ -525,9 +547,11 @@ export function mountForm(ctx) {
     recalcDerived();
     const now = readData(msgId);
     if (!now.ok) { say('这个楼层已经没有变量了', true); return; }
+    const mergedSd = mergeManagedPaths(now.sd, draft);
+    draft = clone(mergedSd);
     const updated = clone(now.all);
     if (typeof Mvu !== 'undefined' && Mvu.replaceMvuData) {
-      setPath(updated, 'stat_data', draft);
+      setPath(updated, 'stat_data', mergedSd);
       try {
         await Mvu.replaceMvuData(updated, { type: 'message', message_id: msgId });
         clearDirty();
@@ -538,13 +562,22 @@ export function mountForm(ctx) {
       }
     } else if (typeof setVariables === 'function') {
       try {
-        setVariables({ type: 'message', message_id: msgId }, updated, { refresh: 'none' });
+        if (updated && typeof updated === 'object' && 'stat_data' in updated) {
+          setPath(updated, 'stat_data', mergedSd);
+        }
+        setVariables({ type: 'message', message_id: msgId },
+          (updated && typeof updated === 'object' && 'stat_data' in updated) ? updated : mergedSd,
+          { refresh: 'none' });
         clearDirty();
         say('已保存（getVariables 通道）');
       } catch (e) { say('保存失败', true); }
     } else if (typeof updateVariablesWith === 'function') {
       try {
-        await updateVariablesWith((v) => { v.stat_data = draft; return v; }, { type: 'message', message_id: msgId });
+        await updateVariablesWith((v) => {
+          const curSd = v && v.stat_data ? v.stat_data : {};
+          v.stat_data = mergeManagedPaths(curSd, mergedSd);
+          return v;
+        }, { type: 'message', message_id: msgId });
         clearDirty();
         say('已保存（updateVariablesWith 通道）');
       } catch (e) {
