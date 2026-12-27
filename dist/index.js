@@ -23,9 +23,13 @@ const HOST_DOC = (function () {
 
 const here = import.meta.url;
 const params = new URL(here).searchParams;
-const theme = (params.get('theme') || 'manfan').replace(/[^\w-]/g, '');
+const inlined = (typeof window !== 'undefined' && window.__MZ_JSZ_INLINED__) ? window.__MZ_JSZ_INLINED__ : null;
+if (inlined && typeof window !== 'undefined') {
+  try { delete window.__MZ_JSZ_INLINED__; } catch (e) {}
+}
+const theme = ((inlined && inlined.theme) || params.get('theme') || 'manfan').replace(/[^\w-]/g, '');
 /* fields=manfan → dist/fields/manfan.json；也可以是完整 URL */
-const fieldsParam = (params.get('fields') || '').trim();
+const fieldsParam = (inlined && inlined.fields) ? String(inlined.fields) : (params.get('fields') || '').trim();
 const base = new URL('./', here);
 
 let destroyed = false;
@@ -60,6 +64,16 @@ function readCharKey(hostWin) {
 /* ---------- 主题 ---------- */
 function loadTheme(name) {
   const head = HOST_DOC.head || HOST_DOC.documentElement;
+  if (inlined && inlined.css) {
+    const id = 'mz-jsz-css-inlined-' + (name || 'manfan');
+    if (HOST_DOC.getElementById(id)) return;
+    const style = HOST_DOC.createElement('style');
+    style.id = id;
+    style.textContent = inlined.css;
+    head.appendChild(style);
+    createdStyleIds.push(id);
+    return;
+  }
   ['_base', name].forEach((n) => {
     if (!n) return;
     const id = 'mz-jsz-css-' + n;
@@ -470,6 +484,11 @@ async function boot() {
   };
 
   /* ---- 表单模式 ---- */
+  if (inlined && inlined.config && typeof inlined.mountForm === 'function') {
+    shell.panel.innerHTML = '';
+    inlined.mountForm({ panel: shell.panel, hostDoc: HOST_DOC, config: inlined.config });
+    return;
+  }
   if (fieldsParam) {
     note('正在加载字段配置…');
     const cfgUrl = /^https?:/i.test(fieldsParam)

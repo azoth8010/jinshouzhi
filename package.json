@@ -1,0 +1,13 @@
+{
+  "name": "jinshouzhi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node test/smoke-jinshouzhi.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

@@ -151,9 +151,20 @@ const HOSTS = [
 - **无障碍**：球是 `<button>`，Enter / 空格开合，Esc 关闭，焦点有描边
 - **窄屏**：宽度 <480px 时面板自动铺到 `calc(100vw - 12px)`
 
+## 单文件打包、测试与 CI（v0.7.3）
+
+```bash
+npm run build   # 生成 dist/manfan.bundle.js（内联 CSS、manfan.json 与 form.js）与 dist/manifest.json
+npm test        # 运行 node test/smoke-jinshouzhi.mjs（零外部依赖离线冒烟）
+node --check dist/index.js && node --check dist/form.js && node --check dist/manfan.bundle.js
+```
+
+`.github/workflows/ci.yml` 会在每次推送或 PR 到 `main` 时自动执行构建、测试与 `manifest.json` SHA-256 校验。
+无本地 `node_modules` 时，`scripts/build.mjs` 会自动回退读取工作区共享目录 `D:/ST-Workspace/.test-deps/dmk-test` 中的 `esbuild`。
+
 ## 已知限制
 
-1. **依赖原版挂载点**。如果上游改了 `#extensions_settings2` 这个位置，搬不动。此时会自动降级：不搬，仍留在扩展面板里，只套主题。
-2. **原版的卸载逻辑会失效**。它靠 `#extensions_settings2 > div[script_id]` 找自己，搬走后找不到。刷新页面即可恢复。
-3. **同一页面只跑一份**。脚本自带单例锁，重复 import 会直接返回。
-4. **移动端未充分验证**。浮层用了 `env(safe-area-inset-*)`，窄屏下按钮贴边。
+1. **依赖原版挂载点**（仅树模式）。如果上游改了 `#extensions_settings2` 这个位置，搬不动。此时会自动降级：不搬，仍留在扩展面板里，只套主题。
+2. **原版的卸载逻辑会失效**（仅树模式）。它靠 `#extensions_settings2 > div[script_id]` 找自己，搬走后找不到。刷新页面即可恢复。
+3. **同一页面只跑一份**。脚本自带单例锁，重复 import 会直接返回；同时支持 `CHAT_CHANGED` 切卡隔离与 `pagehide`/`unload` 触发 `destroy()` 清理 DOM 与样式。
+4. **表单模式已支持移动端与派生联动**（双列六维实时重算只读 `最大HP`/`最大MP`，保存仅合入配置点名路径，支持 `env(safe-area-inset-*)` 与宽触控区）；树模式仍依原版布局而定。

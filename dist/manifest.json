@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "repo": "azoth8010/jinshouzhi",
+  "version": "0.7.3",
+  "artifacts": {
+    "manfan": {
+      "file": "dist/manfan.bundle.js",
+      "bytes": 43046,
+      "sha256": "700423bcd0bc482094e5d5245e7ca452ced989beb271a635b58e7dd125d12a73"
+    }
+  }
+}
