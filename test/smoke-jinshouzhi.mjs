@@ -211,12 +211,13 @@ await testAsync('mountForm 挂载 5 个页签且派生最大 HP/MP 实时重算�
 
 // ---------- 3. 入口生命周期与打包产物校验 ----------
 const indexSrc = fs.readFileSync(path.join(ROOT, 'dist', 'index.js'), 'utf8');
-test('dist/index.js 保留双层生命周期、characterId=0 兼容与内联打包支持', () => {
+test('dist/index.js 保留双层生命周期、characterId=0 兼容、Blob URL 保护与内联打包支持', () => {
   assert.ok(indexSrc.includes('CHAT_CHANGED'));
   assert.ok(indexSrc.includes('pagehide'));
   assert.ok(indexSrc.includes('function destroy()'));
   assert.ok(indexSrc.includes('characterId !== null'));
   assert.ok(indexSrc.includes('__MZ_JSZ_INLINED__'));
+  assert.ok(indexSrc.includes("try { base = new URL('./', here); } catch (e) {}"));
 });
 
 test('dist/manfan.bundle.js 与 dist/manifest.json 完整且 SHA-256 匹配', () => {

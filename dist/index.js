@@ -22,7 +22,10 @@ const HOST_DOC = (function () {
 })();
 
 const here = import.meta.url;
-const params = new URL(here).searchParams;
+let params = new URLSearchParams();
+let base = null;
+try { params = new URL(here).searchParams; } catch (e) {}
+try { base = new URL('./', here); } catch (e) {}
 const inlined = (typeof window !== 'undefined' && window.__MZ_JSZ_INLINED__) ? window.__MZ_JSZ_INLINED__ : null;
 if (inlined && typeof window !== 'undefined') {
   try { delete window.__MZ_JSZ_INLINED__; } catch (e) {}
@@ -30,7 +33,6 @@ if (inlined && typeof window !== 'undefined') {
 const theme = ((inlined && inlined.theme) || params.get('theme') || 'manfan').replace(/[^\w-]/g, '');
 /* fields=manfan → dist/fields/manfan.json；也可以是完整 URL */
 const fieldsParam = (inlined && inlined.fields) ? String(inlined.fields) : (params.get('fields') || '').trim();
-const base = new URL('./', here);
 
 let destroyed = false;
 let hidden = false;
@@ -72,6 +74,10 @@ function loadTheme(name) {
     style.textContent = inlined.css;
     head.appendChild(style);
     createdStyleIds.push(id);
+    return;
+  }
+  if (!base) {
+    console.warn('[金手指] 当前以 Blob/非路径 URL 启动且未内联 CSS，跳过主题 <link> 注入');
     return;
   }
   ['_base', name].forEach((n) => {
@@ -491,6 +497,10 @@ async function boot() {
   }
   if (fieldsParam) {
     note('正在加载字段配置…');
+    if (!/^https?:/i.test(fieldsParam) && !base) {
+      note('当前以 Blob 地址启动且缺少相对基准路径，无法加载外链字段配置。');
+      return;
+    }
     const cfgUrl = /^https?:/i.test(fieldsParam)
       ? fieldsParam
       : new URL('fields/' + fieldsParam.replace(/[^\w-]/g, '') + '.json', base).href;
@@ -498,6 +508,7 @@ async function boot() {
       const res = await fetch(cfgUrl);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const cfg = await res.json();
+      if (!base) throw new Error('缺少 relative base URL');
       const mod = await import(new URL('form.js', base).href);
       if (destroyed) return;
       shell.panel.innerHTML = '';
@@ -512,6 +523,10 @@ async function boot() {
   }
 
   /* ---- 树模式（原版变量树） ---- */
+  if (!base) {
+    note('当前以 Blob 地址启动且未内联核心，无法加载相对路径变量树。');
+    return;
+  }
   note('正在加载变量管理器…');
 
   try {
