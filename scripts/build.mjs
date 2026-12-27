@@ -46,10 +46,18 @@ if (/import\(\s*['"]\.\.?\//.test(code)) {
 }
 const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
 
+const manifestPath = path.join(DIST, 'manifest.json');
+let prevManifest = null;
+try { prevManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch (e) {}
+const builtAt = (prevManifest && prevManifest.artifacts && prevManifest.artifacts.manfan && prevManifest.artifacts.manfan.sha256 === sha256 && typeof prevManifest.builtAt === 'number')
+  ? prevManifest.builtAt
+  : Date.now();
+
 const manifest = {
   schema: 1,
   repo: 'azoth8010/jinshouzhi',
   version: '0.7.3',
+  builtAt,
   artifacts: {
     manfan: {
       file: 'dist/manfan.bundle.js',
@@ -59,5 +67,5 @@ const manifest = {
   },
 };
 
-fs.writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 console.log(`[jinshouzhi] built dist/manfan.bundle.js (${buf.length} bytes, sha256=${sha256.slice(0, 12)}...)`);
