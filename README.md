@@ -14,10 +14,10 @@
 
 ```js
 // 表单模式：卡里给一份字段配置，面板变成表单
-import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@v0.7.2/dist/index.js?theme=example&fields=<你的配置>'
+import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@v0.7.3/dist/index.js?theme=example&fields=<你的配置>'
 
 // 树模式：什么都不给，退回原版变量树
-import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@v0.7.2/dist/index.js?theme=example'
+import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@v0.7.3/dist/index.js?theme=example'
 ```
 
 两个参数都可省：
@@ -27,10 +27,10 @@ import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@v0.7.2/dist/index.js?th
 | `theme` | 主题名，对应 `dist/themes/<名>.css` | 省略时取 `manfan`（历史默认，仅为兼容旧卡）。文档示例一律用 `example`，新卡请显式指定 |
 | `fields` | 字段配置名（`dist/fields/<名>.json`），或完整 URL | 走变量树 |
 
-**建议锁版本**，避免 jsdelivr 缓存：
+**建议锁 40 位 commit SHA 或正式 Tag**（避免 jsDelivr 缓存与上游变更影响老卡；若需跟随最新 `main`，仅在自测时使用 `@main`）：
 
 ```js
-import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@main/dist/index.js?theme=example'
+import 'https://cdn.jsdelivr.net/gh/azoth8010/jinshouzhi@<commit-sha>/dist/manfan.bundle.js'
 ```
 
 ## 主题
@@ -160,7 +160,7 @@ node --check dist/index.js && node --check dist/form.js && node --check dist/man
 ```
 
 `.github/workflows/ci.yml` 会在每次推送或 PR 到 `main` 时自动执行构建、测试与 `manifest.json` SHA-256 校验。
-无本地 `node_modules` 时，`scripts/build.mjs` 会自动回退读取工作区共享目录 `D:/ST-Workspace/.test-deps/dmk-test` 中的 `esbuild`。
+无本地 `node_modules` 时，`scripts/build.mjs` 会自动回退读取环境变量或工作区共享 `.test-deps/dmk-test` 目录中的 `esbuild`。
 
 ## 已知限制
 
