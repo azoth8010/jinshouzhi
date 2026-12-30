@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>赛博武侠 · 金手指表单预览</title>
+  <link rel="stylesheet" href="../../dist/themes/_base.css">
+  <link rel="stylesheet" href="../../dist/themes/cyberwuxia.css">
+  <style>
+    body{margin:0;padding:18px;background:#070a0d;color:#eef1ef;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+    #mz-jsz-host{max-width:720px;margin:0 auto;padding:14px;background:var(--mz-jsz-surface);border:1px solid var(--mz-jsz-line)}
+  </style>
+</head>
+<body>
+  <div id="mz-jsz-host" data-theme="dark"></div>
+  <script type="module">
+    import { mountForm } from '../../dist/form.js';
+    const res = await fetch('../../dist/fields/cyberwuxia.json');
+    const config = await res.json();
+    let sd = {
+      世界: { 日期: '2187-07-02', 时段: '黄昏', 时间: '18:30', 天气: '酸雨', 所在城市: '霓渊市', 当前区域: '下城九号街角', 治安态: '黑市活跃' },
+      玩家: {
+        档案: { 姓名: '林青崖', 性别: '男', 出身: '街头义体客', 所属势力: '散人', 称号: '夜雨孤刃' },
+        属性: { 力量: 65, 敏捷: 80, 内力: 55, 体质: 65, 精神: 75 },
+        派生: { 战力值: 68, 境界: '凡躯境', 最大生命: 235, 最大内力: 205, 最大精神: 265, 最大体力: 235 },
+        状态: { 生命: 235, 内力: 205, 精神: 265, 体力: 235, 义体负荷: 15, 异常状态: [] },
+        功法: {}, 义体: { 神经: null, 躯干: null, 四肢: null, 感官: '二手光学义眼（基础）' },
+        装备: { 武器: '碳钢短刃（普通）', 防具: null, 饰品: null }, 背包: {}, 信用点: 850, 江湖声望: 0,
+      },
+      战斗: { 交战中: false, 敌方简报: '', 环境修正: '' },
+      人物: {}, 势力关系: {}, 据点: {}, 任务: {},
+      世界演进: { 暗流阶段: 0, 动态事件: { 荒原变异潮: '潜伏', 天工秘研: '潜伏', 影杀契约: '潜伏', 古武遗迹: '潜伏', 锈钉城暴动: '潜伏' } },
+    };
+    window.getLastMessageId = () => 0;
+    window.getVariables = () => ({ stat_data: sd });
+    window.setVariables = (d) => { sd = d.stat_data; };
+    mountForm({ panel: document.getElementById('mz-jsz-host'), hostDoc: document, config });
+  </script>
+</body>
+</html>

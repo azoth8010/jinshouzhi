@@ -2,12 +2,17 @@
   "schema": 1,
   "repo": "azoth8010/jinshouzhi",
   "version": "0.7.3",
-  "builtAt": 1798383122987,
+  "builtAt": 1798626136750,
   "artifacts": {
     "manfan": {
       "file": "dist/manfan.bundle.js",
       "bytes": 43511,
       "sha256": "cbfbd64849af641e51f732ece2f9ef258e85781e2919565f5c22d515f37eb647"
+    },
+    "cyberwuxia": {
+      "file": "dist/cyberwuxia.bundle.js",
+      "bytes": 43753,
+      "sha256": "79fd75af6ad7845be7a67ecdb54f24a9d6a21db78b9d698e63337bdea1d9c663"
     }
   }
 }

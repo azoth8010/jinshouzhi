@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node test/smoke-jinshouzhi.mjs"
+    "test": "node test/smoke-jinshouzhi.mjs && node test/smoke-jinshouzhi-cyberwuxia.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
