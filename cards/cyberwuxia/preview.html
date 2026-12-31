@@ -7,14 +7,30 @@
   <link rel="stylesheet" href="../../dist/themes/_base.css">
   <link rel="stylesheet" href="../../dist/themes/cyberwuxia.css">
   <style>
-    body{margin:0;padding:18px;background:#070a0d;color:#eef1ef;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;padding:12px;background:#070a0d;color:#eef1ef;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+    body[data-paper="1"]{background:#e6e2d8;color:#14171a}
+    .pv-bar{max-width:720px;margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;opacity:.85}
+    .pv-btn{cursor:pointer;padding:4px 10px;border:1px solid currentColor;background:transparent;color:inherit;font:700 12px/1.2 inherit}
     #mz-jsz-host{max-width:720px;margin:0 auto;padding:14px;background:var(--mz-jsz-surface);border:1px solid var(--mz-jsz-line)}
   </style>
 </head>
 <body>
+  <div class="pv-bar">
+    <span>赛博武侠 · 金手指表单预览（双主题 / 宽窄屏）</span>
+    <button id="pv-theme" class="pv-btn" type="button">切换素纸</button>
+  </div>
   <div id="mz-jsz-host" data-theme="dark"></div>
   <script type="module">
     import { mountForm } from '../../dist/form.js';
+    const host = document.getElementById('mz-jsz-host');
+    const tBtn = document.getElementById('pv-theme');
+    tBtn.addEventListener('click', () => {
+      const toPaper = host.getAttribute('data-theme') === 'dark';
+      host.setAttribute('data-theme', toPaper ? 'light' : 'dark');
+      document.body.setAttribute('data-paper', toPaper ? '1' : '0');
+      tBtn.textContent = toPaper ? '切换暗墨' : '切换素纸';
+    });
     const res = await fetch('../../dist/fields/cyberwuxia.json');
     const config = await res.json();
     let sd = {
@@ -34,7 +50,7 @@
     window.getLastMessageId = () => 0;
     window.getVariables = () => ({ stat_data: sd });
     window.setVariables = (d) => { sd = d.stat_data; };
-    mountForm({ panel: document.getElementById('mz-jsz-host'), hostDoc: document, config });
+    mountForm({ panel: host, hostDoc: document, config });
   </script>
 </body>
 </html>

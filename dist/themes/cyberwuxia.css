@@ -19,6 +19,7 @@
 }
 
 #mz-jsz-host[data-theme="dark"] {
+  color-scheme: dark;
   --mz-jsz-surface: #0b1014;
   --mz-jsz-surface-sub: #10171d;
   --mz-jsz-ink: #eef1ef;
@@ -31,6 +32,111 @@
   --mz-jsz-ball: #070a0d;
   --mz-jsz-ball-ink: #c6ff29;
   --mz-jsz-ball-ring: #e5252a;
+}
+
+/* 盒模型修正：彻底根治输入框 padding + border 冲出右边框 */
+#mz-jsz-host,
+#mz-jsz-host *,
+#mz-jsz-host *::before,
+#mz-jsz-host *::after {
+  box-sizing: border-box;
+}
+
+#mz-jsz-host .mz-f input,
+#mz-jsz-host .mz-f select,
+#mz-jsz-host .mz-f textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 防止移动端 min-height:40px 把勾选框拉成长条矩形 */
+#mz-jsz-host .mz-f input[type="checkbox"],
+#mz-jsz-host .mz-f input.mz-cb {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  flex: 0 0 18px;
+}
+
+@media (max-width: 640px) {
+  #mz-jsz-host .mz-f input[type="checkbox"],
+  #mz-jsz-host .mz-f input.mz-cb {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    flex: 0 0 20px;
+  }
+}
+
+#mz-jsz-host .mz-mini > input,
+#mz-jsz-host .mz-mini > select,
+#mz-jsz-host .mz-r input[type="text"],
+#mz-jsz-host .mz-r input[type="number"],
+#mz-jsz-host .mz-r select {
+  width: 100%;
+}
+
+#mz-jsz-host .mz-ro {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 29px;
+}
+
+/* 顶部页签自动换行，取消横滑隐藏 */
+#mz-jsz-host .mz-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  overflow-x: visible;
+  gap: 5px;
+  padding: 4px 0 8px;
+}
+
+#mz-jsz-host .mz-tab {
+  flex: 0 1 auto;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--mz-jsz-line);
+  border-radius: 0;
+}
+
+/* 双列网格：宽屏与常见手机屏保持 2 列紧凑，极窄屏（<=340px）回退单列 */
+#mz-jsz-host .mz-c2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+#mz-jsz-host .mz-mini {
+  min-width: 0;
+}
+
+@media (min-width: 641px) {
+  body #mz-jsz-host .mz-jsz-panel {
+    width: min(560px, calc(100vw - 24px));
+  }
+}
+
+@media (max-width: 640px) {
+  #mz-jsz-host .mz-ro {
+    min-height: 40px;
+  }
+  #mz-jsz-host .mz-tab {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  #mz-jsz-host .mz-c2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 340px) {
+  #mz-jsz-host .mz-c2 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .th-variable-manager[data-mz-theme="cyberwuxia"] {

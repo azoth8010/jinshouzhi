@@ -20,12 +20,12 @@ async function testAsync(name, fn) {
 
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'fields', 'cyberwuxia.json'), 'utf8'));
 
-test('cyberwuxia.json 结构完整（5 页签、5 条派生公式、暗流 3 为江湖新纪）', () => {
+test('cyberwuxia.json 结构完整（9 页签、5 条派生公式、暗流 3 为江湖新纪）', () => {
   assert.equal(cfg.版本, 2);
-  assert.deepEqual(cfg.页.map((p) => p.名), ['概览', '武囊', '人物势力', '据点任务', '世界演进']);
+  assert.deepEqual(cfg.页.map((p) => p.名), ['世界', '玩家', '武囊', '战斗', '人物', '势力', '据点', '任务', '演进']);
   const targets = (cfg.派生 || []).map((r) => r.目标).sort();
   assert.deepEqual(targets, ['玩家.派生.战力值', '玩家.派生.最大内力', '玩家.派生.最大生命', '玩家.派生.最大精神', '玩家.派生.最大体力'].sort());
-  const arc = cfg.页[4].分组[0].字段[0];
+  const arc = cfg.页[8].分组[0].字段[0];
   assert.equal(arc.选项[3].标签, '3 江湖新纪');
   assert.equal(arc.选项[3].值, 3);
 });
@@ -139,7 +139,7 @@ const { mountForm } = await import(pathToFileURL(path.join(ROOT, 'dist', 'form.j
 
 await testAsync('mountForm 修改体质/力量后实时重算最大生命/最大体力/战力值，并保留未纳管字段', async () => {
   mountForm({ panel, hostDoc, config: cfg });
-  assert.equal(panel.querySelectorAll('.mz-tab').length, 5);
+  assert.equal(panel.querySelectorAll('.mz-tab').length, 9);
 
   const minis = panel.querySelectorAll('.mz-mini');
   const setAttr = (label, val) => {
