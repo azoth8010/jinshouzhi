@@ -6,13 +6,17 @@
   "artifacts": {
     "manfan": {
       "file": "dist/manfan.bundle.js",
+      "version": "0.7.3",
       "bytes": 43511,
-      "sha256": "cbfbd64849af641e51f732ece2f9ef258e85781e2919565f5c22d515f37eb647"
+      "sha256": "cbfbd64849af641e51f732ece2f9ef258e85781e2919565f5c22d515f37eb647",
+      "builtAt": 1798626136750
     },
     "cyberwuxia": {
       "file": "dist/cyberwuxia.bundle.js",
+      "version": "0.1.0",
       "bytes": 43753,
-      "sha256": "79fd75af6ad7845be7a67ecdb54f24a9d6a21db78b9d698e63337bdea1d9c663"
+      "sha256": "79fd75af6ad7845be7a67ecdb54f24a9d6a21db78b9d698e63337bdea1d9c663",
+      "builtAt": 1798626136750
     }
   }
 }

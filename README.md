@@ -151,16 +151,25 @@ const HOSTS = [
 - **无障碍**：球是 `<button>`，Enter / 空格开合，Esc 关闭，焦点有描边
 - **窄屏**：宽度 <480px 时面板自动铺到 `calc(100vw - 12px)`
 
-## 单文件打包、测试与 CI（v0.7.3）
+## 单文件打包、测试与 CI（按卡独立版本）
 
 ```bash
-npm run build   # 生成 dist/manfan.bundle.js（内联 CSS、manfan.json 与 form.js）与 dist/manifest.json
-npm test        # 运行 node test/smoke-jinshouzhi.mjs（零外部依赖离线冒烟）
-node --check dist/index.js && node --check dist/form.js && node --check dist/manfan.bundle.js
+npm run build                    # 全量构建所有卡片并更新 dist/manifest.json
+npm run build -- --card <slug>   # 仅构建指定卡片，保留他卡产物与 builtAt（如 --card manfan）
+npm test                         # 跑全仓所有卡片离线冒烟测试
+node --check dist/index.js && node --check dist/form.js
 ```
 
-`.github/workflows/ci.yml` 会在每次推送或 PR 到 `main` 时自动执行构建、测试与 `manifest.json` SHA-256 校验。
+每张卡的版本号独立维护在 `cards/<slug>/version.json`，`dist/manifest.json` 的 `artifacts.<slug>` 独立记录 `version`、`bytes`、`sha256` 与 `builtAt`（顶层字段镜像 `manfan` 以兼容已发老卡）。
+`.github/workflows/ci.yml` 会在每次推送或 PR 到 `main` 时自动执行构建、测试并遍历校验所有 `artifacts`。
 无本地 `node_modules` 时，`scripts/build.mjs` 会自动回退读取环境变量或工作区共享 `.test-deps/dmk-test` 目录中的 `esbuild`。
+
+## 多卡协作与防串台规范
+
+- **配置按卡独立**：主题与字段表分别放在 `dist/themes/<slug>.css` 与 `dist/fields/<slug>.json`，版本真源放在 `cards/<slug>/version.json`；改动共享核心（`dist/index.js`、`dist/form.js`、`scripts/build.mjs`）必须跑**全量** `npm run build` 并回归全仓测试。
+- **按卡发版 Tag**：平时改单卡用 `npm run build -- --card <slug>`，新发版 Tag 统一用 **`<slug>-vX.Y.Z`**（如 `manfan-v0.7.3`、`cyberwuxia-v0.1.0`）。
+- **推前门禁**：先 `git pull --rebase` → 跑完**全仓** `npm test` → 核对未改卡片 `dist/<other>.bundle.js` 的 SHA-256 逐字节未变。
+- **防幽灵球与样式串台**：每张卡的 `theme`/`fields`、DOM 容器、样式作用域与 `localStorage` 独立隔离；宿主挂载必须依赖 `CHAT_CHANGED`（按角色键隐藏）与 `pagehide`/`unload`（`destroy()` 卸载 DOM、样式与监听）。
 
 ## 已知限制
 

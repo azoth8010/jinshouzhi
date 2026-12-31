@@ -21,5 +21,4 @@ jobs:
         run: |
           node --check dist/index.js
           node --check dist/form.js
-          node --check dist/manfan.bundle.js
-          node -e "import('node:fs').then(async fs => { const crypto = await import('node:crypto'); const m = JSON.parse(fs.readFileSync('dist/manifest.json','utf8')); const a = m.artifacts.manfan; const b = fs.readFileSync(a.file); const h = crypto.createHash('sha256').update(b).digest('hex'); if (b.length !== a.bytes || h !== a.sha256) throw new Error('manifest mismatch'); console.log('manifest OK', a.bytes, h.slice(0,12)); })"
+          node -e "import('node:fs').then(async fs => { const cp = await import('node:child_process'); const crypto = await import('node:crypto'); const m = JSON.parse(fs.readFileSync('dist/manifest.json','utf8')); for (const [card, a] of Object.entries(m.artifacts)) { cp.execFileSync(process.execPath, ['--check', a.file]); const b = fs.readFileSync(a.file); const h = crypto.createHash('sha256').update(b).digest('hex'); if (!a.version || typeof a.builtAt !== 'number' || a.builtAt <= 0 || b.length !== a.bytes || h !== a.sha256) throw new Error('manifest mismatch: ' + card); console.log('manifest OK', card, a.version, a.bytes, h.slice(0,12)); } })"
